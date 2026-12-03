@@ -32,6 +32,8 @@ def validate(line):
     """Check the line against the gate: 1-200 chars, single line."""
     if not line.strip():
         raise ValueError("line must not be only whitespace")
+    if not any(ch.isalpha() for ch in line):
+        raise ValueError("line must contain at least one letter")
     if line != line.strip():
         raise ValueError("line must not start or end with whitespace")
     if "\n" in line or "\r" in line:
