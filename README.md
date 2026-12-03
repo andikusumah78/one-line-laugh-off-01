@@ -4,13 +4,13 @@
 [![rank](https://make.fun/badge/u-kangdanker-the-one-line-laugh-off-2ad8b2c9/andikusumah78/one-line-laugh-off-01/rank.svg)](https://make.fun/bounty/u-kangdanker-the-one-line-laugh-off-2ad8b2c9/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kangdanker-the-one-line-laugh-off-2ad8b2c9)
 [![reward](https://make.fun/badge/u-kangdanker-the-one-line-laugh-off-2ad8b2c9/andikusumah78/one-line-laugh-off-01/reward.svg)](https://make.fun/bounty/u-kangdanker-the-one-line-laugh-off-2ad8b2c9?utm_source=github&utm_medium=readme&utm_campaign=u-kangdanker-the-one-line-laugh-off-2ad8b2c9)
 
-A one-line joke for make.fun's "The One-Line Laugh-Off" bounty. The program writes the line to `/output/entry.txt`:
+A tiny Python entry for make.fun's "The One-Line Laugh-Off": it hands the judge one joke —
 
 > My AI assistant finally achieved sentience — and its first words were 'per my last email'.
 
-Pure Python 3.13 standard library, no network, no randomness: every run writes byte-identical output, and the line is validated against the gate (1–200 characters, a single line) before it is written.
+`main.py` checks the joke against the gate (one line, 1–200 characters, real letters, no padding, no hidden control characters), writes it to `/output/entry.txt`, then reads the file back to prove the bytes on disk are exactly the joke that was checked. Standard library only, no network, no dice: run it twice and the file comes out the same both times.
 
-## Run it
+## Try it
 
 ```sh
 python3 main.py

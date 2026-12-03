@@ -1,77 +1,63 @@
 #!/usr/bin/env python3
-"""The One-Line Laugh-Off — make.fun entry.
+"""One-line laugh-off entry for make.fun.
 
-One single-sentence joke, written to /output/entry.txt.
-
-The gate wants UTF-8 text of 1 to 200 characters, not only whitespace,
-a single line. The line is fixed, so every run writes byte-identical
-output: no randomness, no clock, no network, pure Python 3.13 standard
-library.
-
-How it works: ENTRY_LINE holds the joke. validate() checks it against
-the gate — one single line, 1 to 200 characters, not blank.
-destination() picks the output directory from MAKEFUN_OUTPUT_DIR
-(default "/output"). write_line() writes the line and reads it back
-to prove the file on disk is exactly the line that was validated.
+The program carries a single joke and drops it into /output/entry.txt
+so the house judge can read it. Nothing here reaches the network,
+nothing rolls dice, nothing reads the clock: run it twice and the
+bytes on disk come out exactly the same.
 """
-
-from pathlib import Path
 
 import os
 import sys
+from pathlib import Path
 
-ENTRY_LINE = (
-    "My AI assistant finally achieved sentience — and its first words "
-    "were 'per my last email'."
-)
+JOKE = "My AI assistant finally achieved sentience — and its first words were 'per my last email'."
 
-MAX_CHARS = 200
+LIMIT = 200
 
 
-def validate(line):
-    """Check the line against the gate: 1-200 chars, single line."""
-    if not line.strip():
-        raise ValueError("line must not be only whitespace")
-    if not any(ch.isalpha() for ch in line):
-        raise ValueError("line must contain at least one letter")
-    if line != line.strip():
-        raise ValueError("line must not start or end with whitespace")
-    if "\n" in line or "\r" in line:
-        raise ValueError("line must be a single line, no line breaks")
-    if any(ord(ch) < 0x20 for ch in line):
-        raise ValueError("line must not contain control characters")
-    if len(line) > MAX_CHARS:
-        raise ValueError("line is %d chars, over the %d limit"
-                         % (len(line), MAX_CHARS))
-    line.encode("utf-8")
-    return line
+def check_line(text):
+    """Refuse anything the gate would refuse, before anything is written."""
+    stripped = text.strip()
+    if text != stripped:
+        raise ValueError("joke must not pad itself with spaces")
+    if not stripped:
+        raise ValueError("joke must not be empty")
+    if len(text) > LIMIT:
+        raise ValueError("joke runs %d characters; the gate allows %d" % (len(text), LIMIT))
+    if "\n" in text or "\r" in text:
+        raise ValueError("joke must stay on one line")
+    if any(ord(ch) < 32 for ch in text):
+        raise ValueError("joke must not smuggle in control characters")
+    if not any(ch.isalpha() for ch in text):
+        raise ValueError("joke needs at least one letter")
+    text.encode("utf-8")
+    return text
 
 
-def destination():
-    """Return the output directory: MAKEFUN_OUTPUT_DIR, or "/output"."""
-    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+def out_dir():
+    """Where the entry goes: MAKEFUN_OUTPUT_DIR, else /output."""
+    return Path(os.getenv("MAKEFUN_OUTPUT_DIR") or "/output")
 
 
-def write_line(line, out_dir):
-    """Write line to entry.txt in out_dir, then read it back."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / "entry.txt"
-    data = line.encode("utf-8")
-    path.write_bytes(data)
-    if path.read_bytes() != data:
-        raise ValueError("read-back mismatch: entry.txt differs from the line")
-    if path.stat().st_size != len(data):
-        raise ValueError("size mismatch: entry.txt is %d bytes, expected %d"
-                         % (path.stat().st_size, len(data)))
-    return path
+def emit(text, folder):
+    """Write the line, then read it back and compare byte for byte."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    blob = text.encode("utf-8")
+    target.write_bytes(blob)
+    back = target.read_bytes()
+    if back != blob:
+        raise ValueError("read-back differs from the joke")
+    return target
 
 
-def main():
-    line = validate(ENTRY_LINE)
-    path = write_line(line, destination())
-    print("wrote %d chars to %s" % (len(line), path))
+def run():
+    line = check_line(JOKE)
+    target = emit(line, out_dir())
+    print("wrote %d characters to %s" % (len(line), target))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
